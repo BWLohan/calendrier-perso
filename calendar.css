@@ -135,6 +135,71 @@
   min-width: 0;
 }
 
+.extra {
+  margin-top: 16px;
+}
+
+details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.simple-list {
+  padding-left: 18px;
+  margin: 8px 0 0;
+}
+
+.task-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.task-form #task-title {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.task-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.task label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.task.done label {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.task-due {
+  color: var(--muted);
+  font-size: 14px;
+  margin-left: 6px;
+}
+
+.day-note {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 .nl {
   margin-bottom: 12px;
 }

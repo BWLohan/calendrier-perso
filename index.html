@@ -81,6 +81,36 @@
       </section>
 
       <div id="calendar"></div>
+
+      <section id="reminders" class="card extra">
+        <h2>Rappels</h2>
+        <button id="reminder-enable" type="button" class="pill small primary" hidden>Activer les notifications</button>
+        <p id="reminder-status" class="muted" role="status"></p>
+        <ul id="reminder-list" class="simple-list"></ul>
+      </section>
+
+      <section id="tasks" class="card extra">
+        <h2>À faire</h2>
+        <form id="task-form" class="task-form">
+          <input id="task-title" placeholder="Nouvelle tâche" required autocomplete="off">
+          <input id="task-due" type="date" aria-label="Échéance (facultative)">
+          <button type="submit" class="pill small primary">Ajouter</button>
+        </form>
+        <ul id="task-list" class="task-list"></ul>
+        <p id="task-status" class="muted" role="status"></p>
+      </section>
+
+      <details id="gemini-settings" class="card extra">
+        <summary>Réglages de l'IA (Gemini)</summary>
+        <form id="gemini-form" class="stack">
+          <label for="gemini-key">Clé API Gemini (gratuite)</label>
+          <input id="gemini-key" type="password" autocomplete="off" placeholder="Collée ici, reste sur cet appareil">
+          <label for="gemini-model">Modèle</label>
+          <input id="gemini-model" autocomplete="off">
+          <button type="submit" class="pill small primary">Enregistrer</button>
+          <p id="gemini-status" class="muted" role="status"></p>
+        </form>
+      </details>
     </section>
   </main>
   <script type="module" src="app.js"></script>

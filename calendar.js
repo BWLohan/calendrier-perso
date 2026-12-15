@@ -193,8 +193,29 @@ function timelineItem(ev, onDelete) {
   return li;
 }
 
+// Clé de date « YYYY-MM-DD » (format de la base).
+export function dateKey(d) {
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+// Zone de note du jour : sauvegardée quand on quitte le champ.
+function dayNoteBox(day, initial, onSave) {
+  const box = el('div', 'day-note');
+  const label = el('label', 'muted', 'Note du jour');
+  const ta = el('textarea', 'day-note-text');
+  ta.id = 'day-note-input';
+  ta.rows = 3;
+  ta.value = initial || '';
+  label.htmlFor = ta.id;
+  ta.addEventListener('change', () => onSave(day, ta.value));
+  box.append(label, ta);
+  return box;
+}
+
 // Liste verticale des événements du jour, avec l'heure à gauche.
-function timeline(cursor, events, handlers) {
+function timeline(cursor, events, handlers, notes) {
   const wrap = el('section', 'agenda-day');
   wrap.append(el('h2', 'agenda-title', cursor.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
 
@@ -203,6 +224,7 @@ function timeline(cursor, events, handlers) {
   if (items.length === 0) list.append(el('li', 'muted', 'Aucun événement ce jour'));
   items.forEach((ev) => list.append(timelineItem(ev, handlers.onDelete)));
   wrap.append(list);
+  wrap.append(dayNoteBox(cursor, notes[dateKey(cursor)], handlers.onSaveNote));
 
   const add = el('button', 'pill primary small', '+ Ajouter');
   add.type = 'button';
@@ -211,7 +233,7 @@ function timeline(cursor, events, handlers) {
   return wrap;
 }
 
-export function renderCalendar(container, view, cursor, events, handlers) {
+export function renderCalendar(container, view, cursor, events, handlers, notes = {}) {
   container.replaceChildren();
 
   if (view === 'month') {
@@ -220,7 +242,7 @@ export function renderCalendar(container, view, cursor, events, handlers) {
   }
   if (view === 'day') {
     const agenda = el('div', 'agenda');
-    agenda.append(miniCalendar(cursor, events, handlers), timeline(startOfDay(cursor), events, handlers));
+    agenda.append(miniCalendar(cursor, events, handlers), timeline(startOfDay(cursor), events, handlers, notes));
     container.append(agenda);
     return;
   }

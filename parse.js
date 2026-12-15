@@ -74,6 +74,7 @@ export function parseFrench(input, now = new Date()) {
     day = addDays(today, diff);
     text = text.replace(m[0], ' ');
   }
+  const hasDate = Boolean(day);
   if (!day) day = today;
 
   let startTime = '';
@@ -98,5 +99,6 @@ export function parseFrench(input, now = new Date()) {
   let title = text.replace(/\s+/g, ' ').replace(/^[\s,.;:–—-]+|[\s,.;:–—-]+$/g, '');
   title = title.charAt(0).toUpperCase() + title.slice(1);
 
-  return { title, day, startTime, endTime };
+  // understood : la phrase contient une date ou une heure reconnue.
+  return { title, day, startTime, endTime, understood: hasDate || Boolean(startTime) };
 }

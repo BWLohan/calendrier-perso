@@ -1,9 +1,9 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { rangeFor, shift, titleFor, renderCalendar, startOfDay, sameDay } from './calendar.js';
+import { supabase } from './supabase.js';
+import { rangeFor, shift, titleFor, renderCalendar, startOfDay, sameDay, dateKey } from './calendar.js';
 import { parseFrench } from './parse.js';
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+import { parseWithGemini, getGeminiSettings, saveGeminiSettings } from './gemini.js';
+import { loadTasks } from './tasks.js';
+import { initReminders, refreshReminders } from './reminders.js';
 
 const loginView = document.getElementById('login-view');
 const appView = document.getElementById('app-view');
@@ -24,10 +24,15 @@ const evStart = document.getElementById('ev-start');
 const evEnd = document.getElementById('ev-end');
 const evNote = document.getElementById('ev-note');
 const eventMessage = document.getElementById('event-message');
+const geminiForm = document.getElementById('gemini-form');
+const geminiKeyInput = document.getElementById('gemini-key');
+const geminiModelInput = document.getElementById('gemini-model');
+const geminiStatus = document.getElementById('gemini-status');
 
 // Sur téléphone, on commence par la vue Jour (mini calendrier + liste).
 const isPhone = window.matchMedia('(max-width: 819px)').matches;
-const state = { view: isPhone ? 'day' : 'week', cursor: startOfDay(new Date()), events: [] };
+const state = { view: isPhone ? 'day' : 'week', cursor: startOfDay(new Date()), events: [], notes: {} };
+let remindersStarted = false;
 
 function showLogin(message = '') {
   loginView.hidden = false;
@@ -40,20 +45,19 @@ function showApp(session) {
   appView.hidden = false;
   userEmail.textContent = session.user.email;
   loadEvents();
+  loadTasks();
+  if (!remindersStarted) {
+    initReminders();
+    remindersStarted = true;
+  }
 }
 
 function setStatus(message) {
   statusEl.textContent = message;
 }
 
-function toDateInput(d) {
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
 function openForm(day, startTime = '09:00') {
-  evDate.value = toDateInput(day);
+  evDate.value = dateKey(day);
   evStart.value = startTime;
   eventMessage.textContent = '';
   eventPanel.hidden = false;
@@ -68,26 +72,34 @@ function closeForm() {
 
 async function loadEvents() {
   const { from, to } = rangeFor(state.view, state.cursor);
-  const { data, error } = await supabase
-    .from('events')
-    .select('*')
-    .gte('start_at', from.toISOString())
-    .lt('start_at', to.toISOString())
-    .order('start_at', { ascending: true });
+  const [eventsRes, notesRes] = await Promise.all([
+    supabase
+      .from('events')
+      .select('*')
+      .gte('start_at', from.toISOString())
+      .lt('start_at', to.toISOString())
+      .order('start_at', { ascending: true }),
+    supabase
+      .from('day_notes')
+      .select('*')
+      .gte('note_date', dateKey(from))
+      .lt('note_date', dateKey(to)),
+  ]);
 
-  if (error) {
-    setStatus(`Erreur de chargement : ${error.message}`);
+  if (eventsRes.error) {
+    setStatus(`Erreur de chargement : ${eventsRes.error.message}`);
     return;
   }
   setStatus('');
-  state.events = data;
+  state.events = eventsRes.data;
+  state.notes = Object.fromEntries((notesRes.data || []).map((n) => [n.note_date, n.content]));
   render();
 }
 
 function render() {
   titleEl.textContent = titleFor(state.view, state.cursor);
   viewButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
-  renderCalendar(calendarEl, state.view, state.cursor, state.events, handlers);
+  renderCalendar(calendarEl, state.view, state.cursor, state.events, handlers, state.notes);
 }
 
 function goTo(day, view = state.view) {
@@ -107,6 +119,26 @@ const handlers = {
       return;
     }
     loadEvents();
+    refreshReminders();
+  },
+  onSaveNote: async (day, text) => {
+    const key = dateKey(day);
+    const trimmed = text.trim();
+    let error;
+    if (!trimmed) {
+      ({ error } = await supabase.from('day_notes').delete().eq('note_date', key));
+    } else {
+      const { data: { session } } = await supabase.auth.getSession();
+      ({ error } = await supabase.from('day_notes').upsert(
+        { user_id: session.user.id, note_date: key, content: trimmed, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id,note_date' },
+      ));
+    }
+    if (error) {
+      setStatus(`Erreur de note : ${error.message}`);
+      return;
+    }
+    state.notes[key] = trimmed;
   },
 };
 
@@ -120,18 +152,36 @@ document.getElementById('cancel-event').addEventListener('click', closeForm);
 const nlForm = document.getElementById('nl-form');
 const nlInput = document.getElementById('nl-input');
 
-// Pré-remplit le formulaire avec ce que la phrase contient : l'utilisateur vérifie, puis enregistre.
-nlForm.addEventListener('submit', (event) => {
+// Pré-remplit le formulaire : l'analyse locale d'abord, Gemini seulement si elle ne comprend pas.
+nlForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const text = nlInput.value.trim();
   if (!text) return;
-  const parsed = parseFrench(text);
+
+  let parsed = parseFrench(text);
+  let source = 'local';
+  let geminiError = '';
+  if (!parsed.understood && getGeminiSettings().key) {
+    try {
+      parsed = await parseWithGemini(text, dateKey(new Date()));
+      source = 'gemini';
+    } catch (err) {
+      geminiError = err.message;
+    }
+  }
+
   openForm(parsed.day, parsed.startTime || '09:00');
   evTitle.value = parsed.title;
   evEnd.value = parsed.endTime;
-  eventMessage.textContent = parsed.startTime
-    ? 'Vérifie l\'événement, puis enregistre.'
-    : 'Aucune heure trouvée : 09:00 par défaut. Modifie-la si besoin.';
+  if (source === 'gemini') {
+    eventMessage.textContent = 'Analysé avec Gemini. Vérifie, puis enregistre.';
+  } else if (geminiError) {
+    eventMessage.textContent = `Gemini indisponible (${geminiError}). Vérifie les champs.`;
+  } else {
+    eventMessage.textContent = parsed.startTime
+      ? 'Vérifie l\'événement, puis enregistre.'
+      : 'Aucune heure trouvée : 09:00 par défaut. Modifie-la si besoin.';
+  }
   nlInput.value = '';
 });
 
@@ -165,7 +215,25 @@ eventForm.addEventListener('submit', async (event) => {
   } else {
     loadEvents();
   }
+  refreshReminders();
 });
+
+// Réglages Gemini : la clé reste dans le navigateur de cet appareil.
+function showGeminiSettings() {
+  const { key, model } = getGeminiSettings();
+  geminiModelInput.value = model;
+  geminiStatus.textContent = key ? 'Clé enregistrée sur cet appareil.' : 'Aucune clé enregistrée.';
+}
+
+geminiForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  saveGeminiSettings(geminiKeyInput.value.trim(), geminiModelInput.value.trim());
+  geminiKeyInput.value = '';
+  showGeminiSettings();
+  geminiStatus.textContent = `${geminiStatus.textContent} Réglages enregistrés.`;
+});
+
+showGeminiSettings();
 
 loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
