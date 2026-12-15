@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Calendrier perso</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    <section id="login-view" class="card" hidden>
+      <h1>Calendrier perso</h1>
+      <p class="muted">Connecte-toi avec ton e-mail. Tu recevras un lien, sans mot de passe.</p>
+      <form id="login-form" class="stack">
+        <label for="email">Adresse e-mail</label>
+        <input id="email" type="email" required autocomplete="email" placeholder="toi@exemple.com">
+        <button type="submit" class="pill primary">Recevoir le lien</button>
+      </form>
+      <p id="login-message" class="muted" role="status"></p>
+    </section>
+
+    <section id="app-view" class="card" hidden>
+      <h1>Calendrier perso</h1>
+      <p class="muted">Connecté : <span id="user-email"></span></p>
+      <p>La connexion à Supabase fonctionne. Le calendrier arrive à l'étape suivante.</p>
+      <button id="sign-out" type="button" class="pill">Se déconnecter</button>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
