@@ -33,10 +33,7 @@ export function sameDay(a, b) {
 
 // Plage de dates à charger pour la vue (fin exclue).
 export function rangeFor(view, cursor) {
-  if (view === 'day') {
-    const s = startOfDay(cursor);
-    return { from: s, to: addDays(s, 1) };
-  }
+  // La vue Jour charge le mois entier, pour le mini calendrier.
   if (view === 'week') {
     const s = startOfWeek(cursor);
     return { from: s, to: addDays(s, 7) };
@@ -137,6 +134,83 @@ function renderMonth(container, cursor, events, handlers) {
   container.append(grid);
 }
 
+// Mini calendrier du mois, en haut de la vue Jour.
+function miniCalendar(cursor, events, handlers) {
+  const mini = el('section', 'mini');
+
+  const head = el('div', 'mini-head');
+  const prev = el('button', 'icon-nav', '‹');
+  prev.type = 'button';
+  prev.setAttribute('aria-label', 'Mois précédent');
+  prev.addEventListener('click', () => handlers.onSelectDay(shift('month', cursor, -1)));
+  const next = el('button', 'icon-nav', '›');
+  next.type = 'button';
+  next.setAttribute('aria-label', 'Mois suivant');
+  next.addEventListener('click', () => handlers.onSelectDay(shift('month', cursor, 1)));
+  head.append(prev, el('span', 'mini-title', cursor.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })), next);
+  mini.append(head);
+
+  const grid = el('div', 'mini-grid');
+  JOURS.forEach((j) => grid.append(el('span', 'mini-weekday', j.charAt(0))));
+
+  const first = startOfWeek(startOfMonth(cursor));
+  const offset = (startOfMonth(cursor).getDay() + 6) % 7;
+  const dim = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
+  const count = Math.ceil((offset + dim) / 7) * 7;
+  const today = new Date();
+
+  for (let i = 0; i < count; i++) {
+    const day = addDays(first, i);
+    const btn = el('button', 'mini-day', String(day.getDate()));
+    btn.type = 'button';
+    btn.setAttribute('aria-label', day.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+    if (day.getMonth() !== cursor.getMonth()) btn.classList.add('other-month');
+    if (sameDay(day, today)) btn.classList.add('today');
+    if (sameDay(day, cursor)) btn.classList.add('selected');
+    if (eventsOn(events, day).length) btn.classList.add('has-events');
+    btn.addEventListener('click', () => handlers.onSelectDay(day));
+    grid.append(btn);
+  }
+  mini.append(grid);
+  return mini;
+}
+
+function timelineItem(ev, onDelete) {
+  const li = el('li', 'tl-item');
+  const start = new Date(ev.start_at);
+  li.append(el('span', 'tl-time', heure(start)));
+
+  const card = el('div', 'tl-card');
+  card.append(el('span', 'event-title', ev.title));
+  if (ev.end_at) card.append(el('span', 'event-time', `${heure(start)} – ${heure(new Date(ev.end_at))}`));
+  if (ev.note) card.append(el('p', 'event-note', ev.note));
+  const del = el('button', 'icon-button', 'Supprimer');
+  del.type = 'button';
+  del.addEventListener('click', () => onDelete(ev));
+  card.append(del);
+
+  li.append(card);
+  return li;
+}
+
+// Liste verticale des événements du jour, avec l'heure à gauche.
+function timeline(cursor, events, handlers) {
+  const wrap = el('section', 'agenda-day');
+  wrap.append(el('h2', 'agenda-title', cursor.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
+
+  const list = el('ol', 'timeline');
+  const items = eventsOn(events, cursor);
+  if (items.length === 0) list.append(el('li', 'muted', 'Aucun événement ce jour'));
+  items.forEach((ev) => list.append(timelineItem(ev, handlers.onDelete)));
+  wrap.append(list);
+
+  const add = el('button', 'pill primary small', '+ Ajouter');
+  add.type = 'button';
+  add.addEventListener('click', () => handlers.onAdd(cursor));
+  wrap.append(add);
+  return wrap;
+}
+
 export function renderCalendar(container, view, cursor, events, handlers) {
   container.replaceChildren();
 
@@ -145,7 +219,9 @@ export function renderCalendar(container, view, cursor, events, handlers) {
     return;
   }
   if (view === 'day') {
-    container.append(dayColumn(startOfDay(cursor), events, handlers));
+    const agenda = el('div', 'agenda');
+    agenda.append(miniCalendar(cursor, events, handlers), timeline(startOfDay(cursor), events, handlers));
+    container.append(agenda);
     return;
   }
 

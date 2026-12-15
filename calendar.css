@@ -1,5 +1,154 @@
 [hidden] { display: none !important; }
 
+.agenda {
+  display: grid;
+  gap: 16px;
+}
+
+.mini {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  max-width: 460px;
+  width: 100%;
+}
+
+.mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mini-title {
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.icon-nav {
+  background: var(--pill);
+  border: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.mini-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.mini-weekday {
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+
+.mini-day {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.mini-day.other-month {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.mini-day.today {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+.mini-day.selected {
+  background: var(--text);
+  color: var(--card);
+}
+
+.mini-day.has-events::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.mini-day.selected.has-events::after {
+  background: var(--card);
+}
+
+.agenda-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin: 0 0 12px;
+  text-transform: capitalize;
+}
+
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.tl-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.tl-time {
+  color: var(--muted);
+  font-size: 14px;
+  padding-top: 14px;
+}
+
+.tl-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--text);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nl {
+  margin-bottom: 12px;
+}
+
+.nl-row {
+  display: flex;
+  gap: 8px;
+}
+
+.nl-row input {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Largeur plus grande pour que les 7 jours tiennent côte à côte sur PC. */
 .page { max-width: 1200px; }
 

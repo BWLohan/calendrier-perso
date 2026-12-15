@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 import { rangeFor, shift, titleFor, renderCalendar, startOfDay, sameDay } from './calendar.js';
+import { parseFrench } from './parse.js';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
@@ -24,7 +25,9 @@ const evEnd = document.getElementById('ev-end');
 const evNote = document.getElementById('ev-note');
 const eventMessage = document.getElementById('event-message');
 
-const state = { view: 'week', cursor: startOfDay(new Date()), events: [] };
+// Sur téléphone, on commence par la vue Jour (mini calendrier + liste).
+const isPhone = window.matchMedia('(max-width: 819px)').matches;
+const state = { view: isPhone ? 'day' : 'week', cursor: startOfDay(new Date()), events: [] };
 
 function showLogin(message = '') {
   loginView.hidden = false;
@@ -113,6 +116,24 @@ document.getElementById('today').addEventListener('click', () => goTo(startOfDay
 viewButtons.forEach((b) => b.addEventListener('click', () => goTo(state.cursor, b.dataset.view)));
 document.getElementById('new-event').addEventListener('click', () => openForm(state.cursor));
 document.getElementById('cancel-event').addEventListener('click', closeForm);
+
+const nlForm = document.getElementById('nl-form');
+const nlInput = document.getElementById('nl-input');
+
+// Pré-remplit le formulaire avec ce que la phrase contient : l'utilisateur vérifie, puis enregistre.
+nlForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const text = nlInput.value.trim();
+  if (!text) return;
+  const parsed = parseFrench(text);
+  openForm(parsed.day, parsed.startTime || '09:00');
+  evTitle.value = parsed.title;
+  evEnd.value = parsed.endTime;
+  eventMessage.textContent = parsed.startTime
+    ? 'Vérifie l\'événement, puis enregistre.'
+    : 'Aucune heure trouvée : 09:00 par défaut. Modifie-la si besoin.';
+  nlInput.value = '';
+});
 
 eventForm.addEventListener('submit', async (event) => {
   event.preventDefault();
