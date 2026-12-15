@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Calendrier perso</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="calendar.css">
 </head>
 <body>
   <main class="page">
@@ -20,11 +21,58 @@
       <p id="login-message" class="muted" role="status"></p>
     </section>
 
-    <section id="app-view" class="card" hidden>
-      <h1>Calendrier perso</h1>
-      <p class="muted">Connecté : <span id="user-email"></span></p>
-      <p>La connexion à Supabase fonctionne. Le calendrier arrive à l'étape suivante.</p>
-      <button id="sign-out" type="button" class="pill">Se déconnecter</button>
+    <section id="app-view" hidden>
+      <header class="topbar">
+        <h1>Calendrier perso</h1>
+        <span class="muted" id="user-email"></span>
+        <button id="sign-out" type="button" class="pill small">Se déconnecter</button>
+      </header>
+
+      <div class="toolbar">
+        <div class="nav">
+          <button id="prev" type="button" class="pill small" aria-label="Précédent">‹</button>
+          <button id="today" type="button" class="pill small">Aujourd'hui</button>
+          <button id="next" type="button" class="pill small" aria-label="Suivant">›</button>
+        </div>
+        <h2 id="period-title" class="period"></h2>
+        <div class="views" role="group" aria-label="Vue du calendrier">
+          <button type="button" class="pill small" data-view="day" aria-pressed="false">Jour</button>
+          <button type="button" class="pill small" data-view="week" aria-pressed="false">Semaine</button>
+          <button type="button" class="pill small" data-view="month" aria-pressed="false">Mois</button>
+        </div>
+        <button id="new-event" type="button" class="pill primary small">+ Événement</button>
+      </div>
+
+      <p id="status" class="muted" role="status"></p>
+
+      <section id="event-panel" class="card" hidden>
+        <h2>Nouvel événement</h2>
+        <form id="event-form" class="stack">
+          <label for="ev-title">Titre</label>
+          <input id="ev-title" required placeholder="RDV banque">
+          <label for="ev-date">Date</label>
+          <input id="ev-date" type="date" required>
+          <div class="row">
+            <div>
+              <label for="ev-start">Début</label>
+              <input id="ev-start" type="time" required>
+            </div>
+            <div>
+              <label for="ev-end">Fin (facultatif)</label>
+              <input id="ev-end" type="time">
+            </div>
+          </div>
+          <label for="ev-note">Note</label>
+          <textarea id="ev-note" rows="2"></textarea>
+          <div class="row">
+            <button type="submit" class="pill primary">Enregistrer</button>
+            <button id="cancel-event" type="button" class="pill">Annuler</button>
+          </div>
+          <p id="event-message" class="muted" role="status"></p>
+        </form>
+      </section>
+
+      <div id="calendar"></div>
     </section>
   </main>
   <script type="module" src="app.js"></script>
